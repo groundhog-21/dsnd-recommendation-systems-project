@@ -1,94 +1,109 @@
 # IBM Community Article Recommendations
 
-Udacity Data Science Nanodegree project exploring article recommendations from user interactions on the IBM Watson Studio platform.
+This Udacity Data Science Nanodegree project explores how user–article interactions from the IBM Watson Studio community can support article recommendations. It implements four approaches: popularity-based recommendations, user–user collaborative filtering, content-based recommendations using article titles, and matrix factorization using SVD.
 
-**Status: unfinished starter.** The local environment is configured and dependency imports have been checked. Recommendation functions and written responses still need to be completed. The notebook has not been executed end to end, and project tests have not yet been run.
+An additional comparison heatmap shows how the methods rank articles differently for a selected user and starting article. Throughout the analysis, recorded interactions are treated as evidence of engagement—not proof of preference or satisfaction.
 
-## Project scope
+The completed analysis, explanations, figures, and supplied checks are in [Recommendations_with_IBM.ipynb](starter/Recommendations_with_IBM.ipynb).
 
-1. Explore users, articles, and interaction patterns.
-2. Recommend popular articles using interaction counts.
-3. Build user-user collaborative filtering and handle new users.
-4. Use TF-IDF and KMeans on article titles for content recommendations.
-5. Use SVD and cosine similarity for article recommendations, and discuss evaluation and tradeoffs.
+## Data and findings
 
-This classroom version uses `starter/data/user-item-interactions.csv`, containing article IDs, titles, and user identifiers. Titles provide the text for content recommendations. The older `articles_community.csv` and precomputed `user_item_matrix.p` are not required by this version.
+The supplied dataset contains **45,993 interactions**, **714 articles**, and **5,149 user identifiers** after grouping 17 interactions with missing email values under `unknown_user`. Article titles provide the text for content-based recommendations; this version does not require a separate article-content file.
 
-## Folder layout
+- User activity is strongly right-skewed: the median is **3 interactions**, the mean is approximately **8.93**, and the maximum is **364** per user.
+- Article popularity is also concentrated: the most-viewed article, **1429**, has **937 recorded interactions**.
+- Interaction counts include repeat visits. The binary user–article matrix instead records whether each interaction pair has ever been observed.
+- All 714 articles in the supplied dataset have recorded interactions. This does not establish the size of the entire IBM platform catalog.
+
+## Recommendation methods
+
+| Method | Approach | Main limitation |
+| --- | --- | --- |
+| Popularity | Rank articles by total recorded interactions, including repeats. | Gives the same ranking to everyone; favors popular articles. |
+| User–user collaborative filtering | Compare binary user histories using cosine similarity; recommend unseen articles from similar users. Break similarity ties using distinct-article activity, then prioritize eligible articles by total interaction counts. | Requires user history; sparse histories limit the evidence available. |
+| Content-based recommendations | Apply TF-IDF to titles, reduce to 50 latent features, normalize, and fit KMeans with 50 clusters. Rank same-cluster candidates by distinct-user counts. | Short titles provide limited context; recommendations are restricted to one cluster. |
+| SVD article similarity | Represent the user–article matrix with latent features and compare article vectors using cosine similarity with 200 components. | Requires interaction data; latent relationships are less directly interpretable. |
+
+Popularity provides a fallback for new users. Initial topic or article preferences could support content-based recommendations, while richer histories support collaborative approaches. The notebook discusses these tradeoffs and possible hybrid strategies.
+
+The neighbour tie-breaker uses **distinct articles**, matching the supplied validation example. Counting repeat interactions changes some neighbour rankings; the notebook documents this ambiguity in the starter instructions.
+
+## Extra: comparing recommendation rankings
+
+The heatmap compares all four methods for an existing user and an article from that user's history:
+
+- Rows are the union of each method's **top three unseen recommendations**, giving at most **12 distinct articles**.
+- Each cell shows the article's rank within that method's eligible candidate list, after excluding already-seen articles.
+- Five blue shades represent ranks **1–5**; lower-ranked candidates have grey cells with their rank numbers.
+- A dash means an article is **outside the method's candidate list**, rather than merely ranked low. For example, the content method only considers articles in the starting article's title cluster.
+
+The comparison reveals that an article ranked highly by one method may rank much lower under another. It illustrates agreement and disagreement, not confidence or recommendation quality.
+
+To explore another pair, change `comparison_user_id` in the history-display cell, run it, then choose an article from its output and set `comparison_article_id` in the heatmap cell. Keep a fixed valid pair when running the notebook from beginning to end.
+
+## Project files
 
 ```text
 dsnd-recommendation-systems-project/
-|-- .vscode/settings.json          # Interpreter and notebook working directory
-|-- requirements.txt              # Pinned packages and supporting dependencies
 |-- README.md
-|-- LICENSE.txt                   # Supplied Udacity license
-|-- CODEOWNERS                    # Supplied upstream ownership configuration
+|-- requirements.txt                 # Pinned Python dependencies
+|-- LICENSE.txt                      # Supplied educational-materials license
+|-- .vscode/settings.json            # Interpreter and notebook working directory
+|-- fonts/                           # Inter fonts and their license
 |-- starter/
 |   |-- Recommendations_with_IBM.ipynb
-|   |-- project_tests.py
-|   |-- README.md                 # Original scaffold description
-|   |-- top_5.p                   # Reference titles used by supplied tests
+|   |-- my_charts.mplstyle           # Shared chart formatting
+|   |-- project_tests.py            # Supplied validation helpers
+|   |-- top_5.p                     # Expected popularity-test titles
 |   |-- top_10.p
 |   |-- top_20.p
 |   `-- data/user-item-interactions.csv
-`-- .venv/                        # Local environment; excluded from Git
+`-- .venv/                           # Local environment; excluded from Git
 ```
 
-The classroom brief and rubric are kept in the sibling `Recommendations Project Documents` folder in the local course workspace. That folder also holds the downloaded archive and a reference notebook; it is not part of this repository. Use the notebook under `starter` for project work.
+Use the notebook in `starter/`, not an automatically generated checkpoint copy. The `.p` files are binary reference data used by the supplied tests and should remain beside the notebook.
 
-## Windows setup
+## Run locally on Windows
 
-The configured environment uses Windows 11 and Python 3.11.9. Install Python 3.11 and VS Code with Microsoft's Python and Jupyter extensions to work locally.
+The project was developed on **Windows 11 with Python 3.11.9**, using VS Code's Python and Jupyter extensions. The main libraries are pandas, NumPy, Matplotlib, scikit-learn, and ipykernel.
 
-Open the project root in VS Code. In a **PowerShell** terminal at that root, create an environment only if `.venv` does not already exist:
+Clone the repository and enter its directory:
+
+```powershell
+git clone https://github.com/groundhog-21/dsnd-recommendation-systems-project.git
+cd dsnd-recommendation-systems-project
+```
+
+In PowerShell at the project root, create a virtual environment if one does not already exist and install the dependencies:
 
 ```powershell
 py -3.11 -m venv .venv
-```
-
-If the launcher is unavailable, use the full path to your Python 3.11 executable. For example, if Python is installed at the following location under your user profile:
-
-```powershell
-& "$env:USERPROFILE\AppData\Local\Python\pythoncore-3.11-64\python.exe" -m venv .venv
-```
-
-PowerShell expands `$env:USERPROFILE` to your user folder, so no username needs to be hardcoded. Python's installation location can vary; adjust the path to match your computer. Prefer the `py -3.11` command above when the launcher is available.
-
-Install the recorded dependencies:
-
-```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-These commands use the environment's interpreter directly, so activation is not required. The main packages are pandas, NumPy, Matplotlib, scikit-learn, and ipykernel. The requirements file also pins their supporting dependencies.
-
-## Working in VS Code
-
-1. Open this repository's root folder, rather than only `starter`.
-2. Open `starter/Recommendations_with_IBM.ipynb`.
-3. Use **Select Kernel** to choose `.venv/Scripts/python.exe` if it is not already selected.
-4. Complete the notebook sections in order, preserving the supplied checks.
-
-Project settings specify `.venv` as the default interpreter and `starter` as the notebook working directory. The working directory matters because the notebook and test module use relative paths such as `data/user-item-interactions.csv` and `top_5.p`.
-
-The starter contains incomplete assignments and functions, so **Run All will not succeed until implementation is complete**. After completing the project, restart the kernel, run all cells in order, and save the outputs.
-
-## Validation
-
-Check dependency consistency from the project root:
-
-```powershell
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-Project validation uses the notebook's assertions and calls to `project_tests.py`. That module is a helper, not a standalone test runner. Some supplied checks print failure messages instead of raising exceptions; review their output as well as execution errors. Keep the three `.p` reference files alongside the notebook for the popularity tests.
+If the Python launcher is unavailable, substitute the path to your Python 3.11 executable. These commands use the environment's interpreter directly, so activation is not required.
 
-Passing imports and dependency checks verifies environment setup only; it does not establish correctness of the recommendation implementations.
+1. Open the repository root in VS Code.
+2. Open `starter/Recommendations_with_IBM.ipynb`.
+3. Select the kernel associated with `.venv/Scripts/python.exe`.
+4. Restart the kernel and run all cells in order.
+5. Review the test messages and figures, then save the notebook with its outputs.
 
-## Submission and attribution
+The included VS Code settings use `starter` as the notebook working directory. In other notebook environments, use that same working directory so relative data, style, font, and test-file paths resolve correctly. The font setup cell registers the bundled Inter fonts and applies `my_charts.mplstyle`.
 
-The intended submission is a public GitHub repository containing the completed notebook, saved results, supporting files, and setup instructions. A web application and an installable recommendation package are optional extensions.
+## Validation and interpretation
 
-The starter code, dataset, and supplied tests came from the Udacity classroom workspace. The downloaded Git history records `https://github.com/udacity/dsnd-recommendation-systems-project.git` as its upstream remote. That URL returned HTTP 404 when checked on 23 November 2026. The classroom files include updates relative to that Git baseline and are the starting point for this work.
+A fresh-kernel, top-to-bottom run completed during submission preparation, and its outputs were manually reviewed without reported problems. Additional checks for **user 4997 / article 593** verified all 48 displayed heatmap ranks or missing-candidate markers, along with the top-three row union, uniqueness, the 12-row limit, and exclusion of seen articles.
 
-Retain the supplied attribution and consult [LICENSE.txt](LICENSE.txt) for the license text accompanying the educational materials.
+The notebook retains the instructor's assertions and validation calls. Some supplied checks print failure messages rather than raising exceptions, so review their output as well as execution errors. `project_tests.py` is a helper module, not a standalone test runner.
+
+Passing these checks establishes consistency with the project references and verifies selected display behavior. It does not establish recommendation quality. The reconstruction metrics are calculated on the same matrix used to fit SVD; they are not held-out recommendation metrics. The selected 200 features are a practical starting point, not a proven optimum. Likewise, 50 clusters is a heuristic choice guided by the inertia curve.
+
+Held-out evaluation could assess performance on unseen interactions. Online experiments and direct user feedback could help determine whether recommendations are relevant, useful, and satisfying. None of these measures alone guarantees recommendation quality. These evaluations are proposed future work, not completed experiments in this project.
+
+## Attribution and licenses
+
+The starter files and code, dataset, and supplied tests were provided through the Udacity classroom for the IBM recommendation-system project. This repository builds on those materials with completed implementations, analysis, and the comparison visualization.
+
+See [LICENSE.txt](LICENSE.txt) for the supplied project license and [fonts/OFL.txt](fonts/OFL.txt) for the bundled Inter font license.
