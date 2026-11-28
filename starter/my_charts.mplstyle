@@ -52,3 +52,8 @@ legend.fontsize: 10
 # Patch
 patch.edgecolor: black
 patch.force_edgecolor: True
+# Subtitle convention (Matplotlib has no subtitle rcParam):
+# Main heading: figure.titlesize and figure.titleweight.
+# Subtitle: font.size (11 pt) and figure.titleweight (bold).
+# Apply with ax.text(..., fontsize=plt.rcParams["font.size"],
+#                    fontweight=plt.rcParams["figure.titleweight"]).
